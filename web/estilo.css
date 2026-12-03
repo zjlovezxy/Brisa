@@ -1,10 +1,10 @@
-/* Tela: o YouTube com cara de Apple TV.
-   Entra por cima do youtube.com dentro do app. A barra de cima é nativa (Swift),
-   então o cabeçalho e o menu lateral do YouTube somem e a página ganha o espaço todo. */
+/* Tela：长得像 Apple TV 的 YouTube。
+   在 App 内叠在 youtube.com 之上。顶部工具栏是原生的（Swift），
+   所以 YouTube 自己的顶栏和侧边菜单都会隐藏，页面拿回全部空间。 */
 
 :root {
-  --tela-vao-linha: 32px;        /* vão entre as linhas da grade, igual em todas as páginas */
-  --tela-topo: 52px;              /* altura da barra nativa; o Swift atualiza */
+  --tela-vao-linha: 32px;        /* 网格行间距，所有页面统一 */
+  --tela-topo: 52px;              /* 原生工具栏高度，由 Swift 实时更新 */
   --tela-fundo: #0a0a0d;
   --tela-cartao: #17171c;
   --tela-linha: rgba(255,255,255,.08);
@@ -14,7 +14,7 @@
   --tela-fonte: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
   --tela-fonte-titulo: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
 
-  /* cores do próprio YouTube, puxadas pro escuro da Apple */
+  /* YouTube 自己的颜色变量，向 Apple 深色靠拢 */
   --yt-spec-base-background: var(--tela-fundo) !important;
   --yt-spec-raised-background: var(--tela-cartao) !important;
   --yt-spec-menu-background: #1d1d23 !important;
@@ -28,7 +28,7 @@
   --ytd-toolbar-height: var(--tela-topo) !important;
 }
 
-/* tema claro: o botão de sol/lua na barra liga html[tela-claro] */
+/* 浅色主题：工具栏的太阳/月亮按钮给 html 加上 tela-claro */
 html[tela-claro] {
   --tela-fundo: #f5f5f7;
   --tela-cartao: #ffffff;
@@ -47,13 +47,13 @@ html, body, ytd-app {
 }
 html[tela-claro], html[tela-claro] body { color-scheme: light; }
 
-/* fonte do sistema em tudo (os ícones do YouTube são SVG, não fonte) */
+/* 一律使用系统字体（YouTube 的图标是 SVG，不是字体） */
 *, *::before, *::after {
   font-family: var(--tela-fonte) !important;
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- cabeçalho e menu lateral do YouTube: fora ---------- */
+/* ---------- YouTube 顶栏与侧边菜单：隐藏 ---------- */
 #masthead-container, ytd-masthead,
 tp-yt-app-drawer#guide, #guide, ytd-mini-guide-renderer,
 #frosted-glass, ytd-popup-container ytd-guide-renderer {
@@ -67,7 +67,7 @@ ytd-page-manager {
 }
 ytd-app { --ytd-app-fullerscreen-scrollbar-width: 0px; }
 
-/* faixa escura atrás da barra nativa, pro conteúdo sumir por baixo do vidro */
+/* 原生工具栏背后的一条深色带，让内容在玻璃下方隐没 */
 body::before {
   content: "";
   position: fixed; inset: 0 0 auto 0;
@@ -78,7 +78,7 @@ body::before {
 }
 body.tela-tela-cheia::before { display: none; }
 
-/* ---------- Shorts: fora de tudo ---------- */
+/* ---------- Shorts：全站消失 ---------- */
 ytd-reel-shelf-renderer,
 ytd-rich-shelf-renderer[is-shorts],
 ytd-rich-section-renderer:has(> #content > ytd-rich-shelf-renderer[is-shorts]),
@@ -93,7 +93,7 @@ yt-chip-cloud-chip-renderer:has(yt-formatted-string[title="Shorts"]) {
   display: none !important;
 }
 
-/* ---------- capas: cantos redondos e o "levantar" do Apple TV ---------- */
+/* ---------- 封面：圆角 + Apple TV 式的「浮起」 ---------- */
 ytd-thumbnail, yt-thumbnail-view-model, a#thumbnail, .yt-lockup-view-model-wiz__content-image,
 ytd-thumbnail #thumbnail, yt-image img, ytd-thumbnail img {
   border-radius: var(--tela-raio) !important;
@@ -119,11 +119,11 @@ ytd-video-renderer:hover ytd-thumbnail,
   transform: scale(1.045) translateY(-3px);
   box-shadow: 0 22px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
 }
-/* sem a prévia em movimento por cima da capa: a capa é a vitrine */
+/* 去掉盖在封面上的动态预览：封面本身就是橱窗 */
 ytd-video-preview, #video-preview, #mouseover-overlay, ytd-moving-thumbnail-renderer,
 .ytInlinePlayerControlsTopLeftControls { display: none !important; }
 
-/* título do vídeo e linha de dados */
+/* 视频标题和数据行 */
 #video-title, .yt-lockup-metadata-view-model-wiz__title, .yt-lockup-metadata-view-model__title,
 h3.yt-lockup-metadata-view-model__heading-reset a {
   font-family: var(--tela-fonte-titulo) !important;
@@ -136,16 +136,16 @@ h3.yt-lockup-metadata-view-model__heading-reset a {
   color: var(--tela-texto-2) !important;
 }
 
-/* ---------- grade (Inscrições, canal, histórico) ---------- */
+/* ---------- 网格（订阅、频道、历史记录） ---------- */
 ytd-browse {
   padding-top: 8px;
 }
-/* ---------- grade adaptável: cabem quantas colunas a largura deixar, de 1 a 6 ----------
-   O Swift calcula --tela-colunas pela largura da janela (cartão de pelo menos 380 px).
-   Fazer isso só no CSS (auto-fill com min/max e porcentagem) não funciona no motor do Safari: dá 1 coluna sempre. 
-   Não mexer em --ytd-rich-grid-items-per-row nem na largura do renderer: o YouTube calcula a grade
-   por esses números e, se forem forçados, não desenha nenhum vídeo (testado em 2026-11-27).
-   Aqui a grade é refeita por cima, só no layout. */
+/* ---------- 自适应网格：宽度允许几列就排几列，1 到 6 ----------
+   --tela-colunas 由 Swift 按窗口宽度算（卡片至少 380 px）。
+   只用 CSS 做（auto-fill 配 min/max 和百分比）在 Safari 引擎上不成立：永远只有 1 列。 
+   不要动 --ytd-rich-grid-items-per-row，也不要改 renderer 宽度：YouTube 用这些数字算网格，
+   强行覆盖会导致一个视频都不渲染（2026-11-27 实测）。
+   这里只是在布局层面把网格重排一遍。 */
 ytd-browse ytd-rich-grid-renderer > #contents {
   display: grid !important;
   grid-template-columns: repeat(var(--tela-colunas, 3), minmax(0, 1fr));
@@ -161,7 +161,7 @@ ytd-browse ytd-rich-grid-renderer > #contents > ytd-rich-grid-row,
 ytd-browse ytd-rich-grid-renderer > #contents > ytd-rich-grid-row > #contents {
   display: contents !important;
 }
-/* "Mais relevantes" e outras prateleiras no meio de Inscrições: fora, fica só a lista por data */
+/* 订阅页中间的「最相关」等推荐栏：去掉，只保留按时间排序的列表 */
 ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer > #contents > ytd-rich-section-renderer {
   display: none !important;
 }
@@ -177,7 +177,7 @@ ytd-browse ytd-rich-grid-renderer > #contents > :not(ytd-rich-item-renderer):not
   grid-column: 1 / -1;
   margin: 0 !important;
 }
-/* título maior nos cartões de vídeo da grade */
+/* 网格卡片里更大的标题 */
 ytd-browse ytd-rich-grid-renderer .ytLockupMetadataViewModelTitle,
 ytd-browse ytd-rich-grid-renderer #video-title {
   font-size: 16px !important; line-height: 22px !important;
@@ -190,11 +190,11 @@ ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer > #title-contain
 }
 
 
-/* ---------- página do vídeo: player em cima, comentários e recomendações lado a lado embaixo ---------- */
-/* A área do player segue o formato do vídeo (o YouTube põe a proporção em --ytd-watch-flexy-width-ratio
-   e --ytd-watch-flexy-height-ratio; sem elas, 16:9). Vai de borda a borda; se a janela for baixa,
-   o player diminui pra caber e fica centralizado. Assim não sobra faixa preta embaixo nem dos lados. */
-/* só na janela normal: tela cheia e modo cinema têm as regras deles (esta é mais específica e venceria) */
+/* ---------- 视频页：播放器在上，评论与推荐在下方并排 ---------- */
+/* 播放器区域跟随视频比例（YouTube 把比例写在 --ytd-watch-flexy-width-ratio
+   和 --ytd-watch-flexy-height-ratio 里；没有时按 16:9）。左右顶到边；窗口太矮时
+   播放器缩小以适应并居中，这样上下和两侧都不会留黑边。 */
+/* 只在普通窗口生效：全屏和影院模式有自己的规则（这条更具体，会压过它们） */
 html:not([tela-tela-cheia]):not([tela-cinema]) ytd-watch-flexy:not([fullscreen]) #full-bleed-container {
   background: transparent !important;
   width: min(100%, calc((100vh - var(--tela-topo) - 72px) * var(--ytd-watch-flexy-width-ratio, 16) / var(--ytd-watch-flexy-height-ratio, 9))) !important;
@@ -224,7 +224,7 @@ ytd-watch-flexy[theater] #secondary {
   ytd-watch-flexy[theater] #secondary { width: 340px !important; min-width: 340px !important; }
 }
 
-/* "A seguir" em cima das recomendações, só por estilo */
+/* 推荐列表上方的「接下来播放」，纯靠样式实现 */
 ytd-watch-flexy #secondary-inner::before {
   content: "A seguir";
   display: block;
@@ -234,19 +234,19 @@ ytd-watch-flexy #secondary-inner::before {
   margin: 0 0 16px;
 }
 
-/* título do vídeo grande */
+/* 视频大标题 */
 ytd-watch-metadata h1, ytd-watch-metadata #title h1 yt-formatted-string {
   font-family: var(--tela-fonte-titulo) !important;
   font-size: 28px !important; line-height: 34px !important;
   font-weight: 700 !important; letter-spacing: -.02em;
 }
-/* descrição em cartão de vidro */
+/* 简介放进玻璃卡片 */
 ytd-watch-metadata #description, #description.ytd-watch-metadata {
   background: rgba(255,255,255,.06) !important;
   border-radius: var(--tela-raio) !important;
   border: 1px solid var(--tela-linha);
 }
-/* botões (curtir, compartilhar...) em pílula */
+/* 按钮（点赞、分享…）做成胶囊形 */
 ytd-watch-metadata yt-button-shape button, ytd-watch-metadata .yt-spec-button-shape-next--tonal {
   background: rgba(255,255,255,.09) !important;
   border-radius: 999px !important;
@@ -255,43 +255,43 @@ ytd-watch-metadata .yt-spec-button-shape-next--filled.yt-spec-button-shape-next-
   background: var(--tela-texto) !important; color: #000 !important;
 }
 
-/* recomendações: cada item vira um cartão mais arejado */
+/* 推荐：每一项变成一个更透气的卡片 */
 #secondary #related yt-lockup-view-model,
 #secondary #related ytd-compact-video-renderer {
   margin-bottom: 14px !important;
 }
 #secondary yt-chip-cloud-renderer, #secondary #chips { margin-bottom: 14px; }
 
-/* comentários */
+/* 评论 */
 ytd-comments#comments { margin-top: 32px !important; }
 ytd-comments-header-renderer #title { margin-bottom: 18px !important; }
 ytd-comment-thread-renderer { margin-bottom: 18px !important; }
 #content-text { line-height: 1.5 !important; }
 
-/* sem o anúncio de patrocínio e o banner de "experimente o Premium" ao lado */
+/* 去掉赞助商广告和旁边的「试试 Premium」横幅 */
 ytd-merch-shelf-renderer, ytd-mealbar-promo-renderer, ytd-statement-banner-renderer,
 ytd-banner-promo-renderer, #masthead-ad, ytd-popup-container yt-mealbar-promo-renderer,
 tp-yt-iron-overlay-backdrop + ytd-mealbar-promo-renderer { display: none !important; }
 
-/* ---------- busca ---------- */
+/* ---------- 搜索 ---------- */
 ytd-search ytd-two-column-search-results-renderer {
   padding: 8px 44px 0 !important;
   max-width: 1280px; margin: 0 auto;
 }
 ytd-search ytd-video-renderer { margin-top: 20px !important; }
 
-/* ---------- player ---------- */
+/* ---------- 播放器 ---------- */
 .ytp-chrome-bottom { }
 .ytp-progress-bar-container .ytp-play-progress,
 .ytp-swatch-background-color { background: #fff !important; }
 .ytp-scrubber-button { background: #fff !important; }
 
-/* ---------- barras de rolagem finas ---------- */
-/* sem barra de rolagem em lugar nenhum: a rolagem continua pelo trackpad e pelo mouse */
+/* ---------- 细滚动条 ---------- */
+/* 全局隐藏滚动条：滚动仍可用触控板或鼠标 */
 html, body, * { scrollbar-width: none !important; }
 ::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
 
-/* ---------- Liquid Glass na parte web, pra conversar com a barra nativa ---------- */
+/* ---------- 网页部分也用 Liquid Glass，与原生工具栏呼应 ---------- */
 :root {
   --tela-vidro: rgba(255,255,255,.075);
   --tela-vidro-forte: rgba(40,40,48,.55);
@@ -315,7 +315,7 @@ ytd-subscribe-button-renderer .yt-spec-button-shape-next--filled {
 }
 ytd-commentbox, ytd-comments-header-renderer #simple-box { border-radius: 20px !important; padding: 12px 14px !important; }
 
-/* menus e janelinhas do YouTube em vidro escuro */
+/* YouTube 的菜单和小浮层改成深色玻璃 */
 tp-yt-iron-dropdown ytd-menu-popup-renderer, ytd-multi-page-menu-renderer,
 tp-yt-paper-dialog, yt-sheet-view-model, .yt-contextual-sheet-layout-wiz,
 ytd-popup-container tp-yt-iron-dropdown > #contentWrapper > * {
@@ -327,7 +327,7 @@ ytd-popup-container tp-yt-iron-dropdown > #contentWrapper > * {
   box-shadow: var(--tela-vidro-brilho), 0 30px 60px rgba(0,0,0,.5) !important;
 }
 
-/* controles do player num vidro sobre o vídeo */
+/* 播放器控件变成盖在视频上的玻璃 */
 .ytp-chrome-bottom {
   border-radius: 22px;
 }
@@ -341,15 +341,15 @@ ytd-popup-container tp-yt-iron-dropdown > #contentWrapper > * {
 }
 
 
-/* ---------- títulos das páginas: fora (a aba da barra nativa já diz onde se está) ----------
-   Página de canal (page-subtype="channels") fica com o cabeçalho: lá ele tem a capa e o botão de inscrever. */
+/* ---------- 页面大标题：去掉（原生工具栏的标签已经说明在哪） ----------
+   频道页（page-subtype="channels"）保留页头：那里有频道横幅和订阅按钮。 */
 ytd-browse:not([page-subtype="channels"]) > #header,
 ytd-browse:not([page-subtype="channels"]) > yt-page-header-renderer,
 ytd-browse[page-subtype="history"] ytd-item-section-renderer:first-child > #header > ytd-item-section-header-renderer[title-style="ITEM_SECTION_HEADER_TITLE_STYLE_PAGE_TITLE"] {
   display: none !important;
 }
 
-/* ---------- playlists (Assistir mais tarde e as outras): grade igual a Inscrições ---------- */
+/* ---------- 播放列表（稍后观看等）：网格和订阅页一致 ---------- */
 ytd-browse[page-subtype="playlist"] > #header,
 ytd-browse[page-subtype="playlist"] ytd-playlist-header-renderer,
 ytd-browse[page-subtype="playlist"] ytd-playlist-sidebar-renderer,
@@ -361,7 +361,7 @@ ytd-browse[page-subtype="playlist"] ytd-two-column-browse-results-renderer > #pr
   margin: 0 !important; padding: 0 !important;
   width: 100% !important; max-width: none !important;
 }
-/* formato novo do YouTube (cartões yt-lockup-view-model) e formato antigo (ytd-playlist-video-renderer) */
+/* YouTube 新格式（yt-lockup-view-model 卡片）与旧格式（ytd-playlist-video-renderer） */
 ytd-browse[page-subtype="playlist"] #primary yt-item-section-renderer > #contents:has(> div > yt-lockup-view-model),
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-list-renderer > #contents {
   display: grid !important;
@@ -386,7 +386,7 @@ ytd-browse[page-subtype="playlist"] #primary yt-lockup-view-model a.ytLockupView
   width: 100% !important; max-width: none !important; margin: 0 0 12px !important;
 }
 ytd-browse[page-subtype="playlist"] #primary yt-lockup-view-model .ytLockupViewModelMetadata { width: 100% !important; }
-/* formato antigo: a linha vira cartão em pé */
+/* 旧格式：整行变成一个竖直卡片 */
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer {
   display: block !important; position: relative;
   padding: 0 !important; margin: 0 !important;
@@ -394,7 +394,7 @@ ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer {
 }
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #index-container,
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #reorder { display: none !important; }
-/* caixa em bloco, não flexível: flexível ela crescia sozinha e deixava ~60 px vazios embaixo do cartão */
+/* 用 block 而不是 flex：flex 下它会自己撑开，卡片底部留下约 60 px 空白 */
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #content,
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #container {
   display: block !important; height: auto !important;
@@ -418,7 +418,7 @@ ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #menu {
 }
 
 
-/* ---------- ajustes do tema claro ---------- */
+/* ---------- 浅色主题的调整 ---------- */
 html[tela-claro] {
   --tela-vidro: rgba(255,255,255,.6);
   --tela-vidro-forte: rgba(250,250,252,.72);
@@ -441,9 +441,9 @@ html[tela-claro] ytd-rich-item-renderer:hover ytd-thumbnail {
   box-shadow: 0 22px 40px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.04);
 }
 
-/* ---------- cor do texto nos cartões de vídeo ----------
-   O YouTube pinta o título com uma cor guardada no próprio cartão (não segue o tema),
-   então aqui o título segue o tema e o resto (canal, visualizações, data) fica num cinza discreto. */
+/* ---------- 视频卡片里的文字颜色 ----------
+   YouTube 用卡片自带的颜色画标题（不跟随主题），
+   所以这里让标题跟随主题，其余部分（频道、播放量、日期）用低调的灰色。 */
 :root { --tela-texto-3: rgba(235,235,245,.5); }
 html[tela-claro] { --tela-texto-3: rgba(60,60,67,.5); }
 .ytLockupMetadataViewModelTitle, .ytLockupMetadataViewModelTitle *,
@@ -459,7 +459,7 @@ ytd-playlist-video-renderer ytd-channel-name a {
   color: var(--tela-texto-3) !important;
 }
 
-/* ---------- Assistir mais tarde: cartão com o mesmo acabamento de Inscrições ---------- */
+/* ---------- 稍后观看：卡片外观和订阅页一致 ---------- */
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer { container-type: inline-size; }
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer:hover,
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer[selected] {
@@ -496,17 +496,17 @@ ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #additional-meta
   font-size: 13px !important; line-height: 18px !important;
   color: var(--tela-texto-3) !important;
 }
-/* os três pontinhos na altura do título, como nos cartões de Inscrições */
+/* 三点菜单与标题对齐，和订阅页卡片一样 */
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #menu {
   position: absolute !important; right: -8px !important; bottom: auto !important;
   top: calc(100cqw * 9 / 16 + 4px) !important;
 }
-/* "Data de inclusão" alinhado com a grade */
+/* 「添加日期」与网格对齐 */
 ytd-browse[page-subtype="playlist"] ytd-item-section-renderer > #header {
   padding: 20px 56px 0 !important; background: transparent !important;
 }
 
-/* foto do canal no cartão do Assistir mais tarde (o tela.js põe), no lugar dela em Inscrições */
+/* 稍后观看卡片上的频道头像（由 tela.js 插入），与订阅页头像同位置 */
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #meta { padding-left: 48px !important; }
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #meta { position: relative !important; }
 ytd-playlist-video-renderer #meta > a.tela-avatar {
@@ -517,8 +517,8 @@ ytd-playlist-video-renderer #meta > a.tela-avatar {
 ytd-playlist-video-renderer #meta > a.tela-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 ytd-playlist-video-renderer #meta > a.tela-avatar img:not([src]) { visibility: hidden; }
 
-/* menus do player (botão direito, engrenagem, dicas): o texto do player é sempre branco,
-   então o vidro dele fica escuro nos dois temas */
+/* 播放器菜单（右键、齿轮、提示）：播放器里的文字永远是白色，
+   所以它的玻璃在两种主题下都用深色 */
 .ytp-popup, .ytp-contextmenu, .ytp-settings-menu, .ytp-tooltip-text-wrapper,
 html[tela-claro] .ytp-popup, html[tela-claro] .ytp-contextmenu,
 html[tela-claro] .ytp-settings-menu, html[tela-claro] .ytp-tooltip-text-wrapper {
@@ -527,7 +527,7 @@ html[tela-claro] .ytp-settings-menu, html[tela-claro] .ytp-tooltip-text-wrapper 
   color: #fff !important;
 }
 
-/* ---------- modo cinema: só o vídeo na janela ---------- */
+/* ---------- 影院模式：窗口里只剩视频 ---------- */
 html[tela-cinema], html[tela-cinema] body { overflow: hidden !important; }
 html[tela-cinema] body::before { display: none !important; }
 html[tela-cinema] ytd-watch-flexy #full-bleed-container {
@@ -542,7 +542,7 @@ html[tela-cinema] #movie_player {
   width: 100% !important; height: 100% !important; max-height: none !important;
   border-radius: 0 !important;
 }
-/* os controles do YouTube saem; ficam os do Tela */
+/* YouTube 自己的控件隐去，只留 Tela 的 */
 html[tela-cinema] #movie_player .ytp-chrome-bottom,
 html[tela-cinema] #movie_player .ytp-chrome-top,
 html[tela-cinema] #movie_player .ytp-gradient-bottom,
@@ -569,7 +569,7 @@ html[tela-cinema][tela-cinema-controles] #tela-cinema { cursor: default; }
   pointer-events: none;
 }
 html[tela-cinema][tela-cinema-controles] #tela-cinema > div { opacity: 1; pointer-events: auto; }
-/* sombra suave em cima e embaixo pra ler o texto sobre qualquer vídeo */
+/* 上下加一层柔和阴影，让文字在任何画面上都读得清 */
 html[tela-cinema][tela-cinema-controles] #tela-cinema {
   background: linear-gradient(to bottom, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 70%, rgba(0,0,0,.6) 100%);
 }
@@ -619,19 +619,19 @@ html[tela-cinema][tela-cinema-controles] #tela-cinema {
 .tc-trilho:hover .tc-bola { transform: translate(-50%, -50%) scale(1); }
 
 
-/* ---------- leveza ----------
-   O fundo que o próprio YouTube acende atrás do cartão no hover briga com o "levantar" do Tela. */
-/* venha pelo atributo antigo ou pela classe nova, o cartão nunca ganha fundo nem contorno */
+/* ---------- 轻一点 ----------
+   YouTube 自己在悬停时点亮卡片的背景，会和 Tela 的「浮起」效果打架。 */
+/* 不管是老属性还是新 class，卡片都不再获得背景和描边 */
 ytd-rich-item-renderer, ytd-rich-item-renderer[rich-grid-hover-highlight], .ytdRichItemRendererRichGridHoverHighlight {
   background: none !important; background-color: transparent !important;
   box-shadow: none !important; outline: none !important;
 }
-/* comentário fora da tela não precisa ser desenhado (nos cartões de vídeo isso cortaria o "levantar" da capa) */
+/* 屏幕外的评论不必绘制（用在视频卡片上会切掉封面的「浮起」） */
 ytd-comment-thread-renderer {
   content-visibility: auto;
   contain-intrinsic-size: auto 120px;
 }
-/* brilho da cor do vídeo na sombra da capa (a cor vem do próprio YouTube, o tela.js põe em --tela-brilho) */
+/* 用视频主色给封面阴影上光（颜色来自 YouTube 自己，由 tela.js 写进 --tela-brilho） */
 ytd-rich-item-renderer:hover yt-thumbnail-view-model,
 ytd-rich-item-renderer:hover ytd-thumbnail {
   box-shadow: 0 24px 50px rgba(var(--tela-brilho, 0,0,0), .6), 0 0 0 1px rgba(var(--tela-brilho, 255,255,255), .18) !important;
@@ -641,23 +641,23 @@ html[tela-claro] ytd-rich-item-renderer:hover ytd-thumbnail {
   box-shadow: 0 24px 50px rgba(var(--tela-brilho, 0,0,0), .45), 0 0 0 1px rgba(var(--tela-brilho, 0,0,0), .12) !important;
 }
 
-/* ---------- Indicações (a página inicial do YouTube) ---------- */
-/* filtros (Tudo, Música, Jogos...) alinhados com a grade */
+/* ---------- 推荐（YouTube 首页） ---------- */
+/* 筛选条（全部、音乐、游戏…）与网格左对齐 */
 ytd-browse[page-subtype="home"] ytd-rich-grid-renderer > #header {
   padding: 16px 56px 0 !important; margin: 0 !important; box-sizing: border-box; width: 100%;
 }
 ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer #chips-wrapper {
   background: transparent !important;
 }
-/* prateleiras no meio da grade ocupam a linha inteira */
+/* 网格中间的整行推荐栏占满一整行 */
 ytd-browse[page-subtype="home"] ytd-rich-grid-renderer > #contents > ytd-rich-section-renderer {
   margin: 8px 0 !important;
 }
 
 
-/* ---------- filtros (Tudo, Música... e "Data de inclusão"): simples como as abas da barra ----------
-   O filtro tem duas camadas (o botão e a pílula de dentro). Só o botão é pintado: pintar as duas
-   dava pílula dobrada, com relevo. A barra atrás e as faixas de esmaecer nas pontas ficam sem fundo. */
+/* ---------- 筛选条（全部、音乐…以及「添加日期」）：和工具栏标签一样朴素 ----------
+   筛选控件有两层（按钮和里面的胶囊）。只给按钮上色：两层都上会叠成双层胶囊、带浮雕。
+   背后的横条和两端渐隐条都不给背景。 */
 :root {
   --tela-filtro: rgba(255,255,255,.1);
   --tela-filtro-sombra: 0 1px 3px rgba(0,0,0,.35);
@@ -692,9 +692,9 @@ yt-chip-cloud-chip-renderer[selected] chip-shape > button.ytChipShapeButtonReset
 chip-shape .ytChipShapeChip, chip-shape .ytChipShapeChip * { color: var(--tela-texto) !important; }
 chip-shape .ytChipShapeActive .ytChipShapeText { font-weight: 600 !important; }
 
-/* ---------- Assistir mais tarde: mesmas medidas do cartão de Inscrições/Indicações ----------
-   (medido em 2026-11-28: capa no topo, 12 px até o título, título 16/22 peso 500 a 44 px da borda,
-   canal e visualizações logo abaixo, três pontinhos 6 px abaixo da capa) */
+/* ---------- 稍后观看：与订阅/推荐页卡片同样的尺寸 ----------
+   （2026-11-28 实测：封面在上，距标题 12 px，标题 16/22、字重 500、距边 44 px，
+   频道和播放量紧随其下，三点菜单在封面下方 6 px） */
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-list-renderer > #contents { align-items: start !important; }
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer,
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #content,
@@ -717,41 +717,41 @@ ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer #menu {
   top: calc(100cqw * 9 / 16 + 6px) !important; right: -10px !important;
 }
 
-/* capa do Assistir mais tarde sempre visível: o YouTube só mostra depois do aviso de "carregou" dele,
-   e a troca pela capa em alta pode chegar depois desse aviso */
+/* 稍后观看的封面始终可见：YouTube 要等它自己的 load 事件后才显示，
+   而换成高清封面的动作可能晚于这个事件 */
 ytd-browse[page-subtype="playlist"] ytd-playlist-video-renderer ytd-thumbnail img { visibility: visible !important; }
 
-/* ---------- sem a coluna "A seguir" (Ajustes do app): só o player e, embaixo, descrição e comentários ---------- */
+/* ---------- 关掉「接下来播放」栏（App 设置）：只留播放器，下面是简介和评论 ---------- */
 html[tela-sem-recomendacoes] ytd-watch-flexy #secondary { display: none !important; }
-/* em janela estreita o YouTube passa pra uma coluna só e muda a lista "A seguir" pra baixo da descrição
-   (fora do #secondary): esconde a própria lista, onde quer que ela esteja */
+/* 窗口变窄时 YouTube 会切成单栏，并把「接下来播放」挪到简介下方
+   （不在 #secondary 里）：所以不管这列表在哪，都直接把它藏掉 */
 html[tela-sem-recomendacoes] ytd-watch-flexy #related,
 html[tela-sem-recomendacoes] ytd-watch-flexy ytd-watch-next-secondary-results-renderer { display: none !important; }
 html[tela-sem-recomendacoes] ytd-watch-flexy #columns { max-width: 1040px !important; }
 html[tela-sem-recomendacoes] ytd-watch-flexy #primary { width: 100% !important; max-width: none !important; margin: 0 auto !important; }
 
-/* o vídeo ocupa exatamente a área do player (o YouTube calculava 6 px a mais e sobrava um fio escuro
-   em cima e embaixo); fora do modo cinema, o fundo do player fica transparente */
+/* 视频正好铺满播放器区域（YouTube 会多算 6 px，上下各留一条黑线）；
+   非影院模式下播放器背景透明 */
 ytd-watch-flexy #movie_player .html5-video-container,
 ytd-watch-flexy #movie_player video.html5-main-video {
   width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important;
   object-fit: contain;
 }
 html:not([tela-cinema]) ytd-watch-flexy:not([fullscreen]) #movie_player { background: transparent !important; }
-/* a altura da área vem da proporção, e o Safari não usa essa altura pra porcentagem dos filhos:
-   a caixa de dentro fica presa nas quatro bordas da área */
+/* 区域高度来自比例，而 Safari 不会用这个高度去算子元素的百分比：
+   所以让内部盒子四边都贴住区域 */
 html:not([tela-cinema]) ytd-watch-flexy #full-bleed-container > #player-full-bleed-container {
   position: absolute !important; inset: 0 !important; height: auto !important;
 }
 
 
-/* ---------- tela cheia do player (botão do YouTube ou tecla F) ----------
-   As contas de cima (largura descontando a barra, página empurrada pra baixo, faixa de esmaecer no topo)
-   são pra janela. Em tela cheia não tem barra: o player ocupa a tela inteira, com fundo preto.
-   Quem marca a tela cheia é o tela.js (html[tela-tela-cheia]), pelo aviso do próprio navegador:
-   dentro do app o YouTube não põe o atributo fullscreen no ytd-watch-flexy (testado em 2026-12-02).
-   Se a tela não tiver o formato do vídeo (16:10 do MacBook com vídeo 16:9), sobra a faixa preta fina
-   que qualquer player mostra, sem cortar a imagem. */
+/* ---------- 播放器全屏（YouTube 的按钮或 F 键） ----------
+   上面那些计算（宽度扣掉工具栏、页面整体下推、顶部渐隐条）都是给窗口用的。
+   全屏时没有工具栏：播放器铺满整个屏幕，背景纯黑。
+   全屏状态由 tela.js 打标记（html[tela-tela-cheia]），依据是浏览器自己的通知：
+   App 内 YouTube 不会给 ytd-watch-flexy 加上 fullscreen 属性（2026-12-02 实测）。
+   屏幕比例和视频不一致时（MacBook 的 16:10 配 16:9 视频），会留下任何播放器都会有的细黑边，
+   不会裁掉画面。 */
 html[tela-tela-cheia] body::before { display: none !important; }
 html[tela-tela-cheia] ytd-page-manager { margin-top: 0 !important; }
 html[tela-tela-cheia] ytd-watch-flexy #full-bleed-container {

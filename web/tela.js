@@ -1,5 +1,5 @@
-// Tela: regras que rodam dentro do youtube.com no app.
-// O Swift põe antes deste arquivo a linha `const TELA_CSS = "...";` com o estilo.css.
+// Tela：运行在 App 内 youtube.com 页面里的规则。
+// Swift 会在这个文件之前插入一行 `const TELA_CSS = "...";`，内容就是 estilo.css。
 (() => {
   if (window.__tela) return;
   window.__tela = true;
@@ -7,12 +7,12 @@
   const INICIO = '/feed/subscriptions';
   let TESTE = ''; try { TESTE = localStorage.getItem('tela-teste') || ''; } catch (e) {}
 
-  // ---------- caminhos: início vira Inscrições, Shorts vira vídeo normal ----------
+  // ---------- 路径：首页改成订阅，Shorts 改成普通视频 ----------
   function destino(url) {
     let u;
     try { u = new URL(url, location.href); } catch (e) { return null; }
     if (!/(^|\.)youtube\.com$/.test(u.hostname)) return null;
-    // a página inicial do YouTube é a aba Indicações: não redireciona mais
+    // YouTube 的首页本身就是「推荐」，所以这里不再重定向
     const m = u.pathname.match(/^\/shorts\/([\w-]{6,})/);
     if (m) return '/watch?v=' + m[1];
     if (u.pathname === '/feed/shorts') return INICIO;
@@ -21,9 +21,9 @@
   const agora = destino(location.href);
   if (agora) { location.replace(agora); return; }
 
-  // tema escuro sempre e modo teatro ligado (player em cima, duas colunas embaixo)
+  // 固定深色 + 剧院模式（播放器在上，下面两栏）
   document.cookie = 'wide=1; domain=.youtube.com; path=/; max-age=31536000; secure';
-  // tema: escuro por padrão; o botão de sol/lua da barra nativa troca (o Swift põe TELA_CLARO antes deste arquivo)
+  // 主题：默认深色；原生工具栏的太阳/月亮按钮切换（Swift 会先插入 TELA_CLARO）
   const html = document.documentElement;
   let claro = typeof TELA_CLARO !== 'undefined' && TELA_CLARO === true;
   const aplicarTema = () => {
@@ -39,20 +39,20 @@
   new MutationObserver(aplicarTema).observe(html, { attributes: true, attributeFilter: ['dark', 'tela-claro'] });
   window.telaTema = (c) => { claro = !!c; aplicarTema(); };
 
-  // coluna "A seguir" na página do vídeo: o Swift põe TELA_SEM_REC; telaRecomendacoes(true/false) troca na hora
+  // 视频页的「接下来播放」栏：Swift 插入 TELA_SEM_REC，telaRecomendacoes(true/false) 即时切换
   let semRec = typeof TELA_SEM_REC !== 'undefined' && TELA_SEM_REC === true;
   const aplicarRec = () => { if (semRec) html.setAttribute('tela-sem-recomendacoes', ''); else html.removeAttribute('tela-sem-recomendacoes'); };
   aplicarRec();
   window.telaRecomendacoes = (mostrar) => { semRec = !mostrar; aplicarRec(); };
 
-  // estilo
+  // 样式
   function porEstilo() {
     if (TESTE.includes('semcss') || document.getElementById('tela-estilo')) return;
     const s = document.createElement('style');
     s.id = 'tela-estilo';
     let css = typeof TELA_CSS === 'string' ? TELA_CSS : '';
     const faixa = TESTE.match(/css(\d+)-(\d+)/);
-    if (faixa) { // teste: só as regras de a até b
+    if (faixa) { // 调试：只套用第 a 到第 b 条规则
       const regras = []; let prof = 0, ini = 0;
       const limpo = css.replace(/\/\*[\s\S]*?\*\//g, '');
       for (let i = 0; i < limpo.length; i++) {
@@ -68,7 +68,7 @@
   porEstilo();
   document.addEventListener('DOMContentLoaded', porEstilo);
 
-  // cliques em link de Shorts ou no logo: desvia antes do YouTube navegar
+  // 点到 Shorts 链接或 Logo：抢在 YouTube 导航之前改道
   document.addEventListener('click', (ev) => {
     const a = ev.target.closest && ev.target.closest('a[href]');
     if (!a) return;
@@ -82,14 +82,14 @@
   function ir(caminho) { location.assign(caminho); }
   window.telaIr = ir;
 
-  // navegação interna do YouTube (sem recarregar a página)
+  // YouTube 站内导航（不整页重载）
   window.addEventListener('yt-navigate-start', (ev) => {
     const url = ev.detail && (ev.detail.url || (ev.detail.endpoint && ev.detail.endpoint.commandMetadata && ev.detail.endpoint.commandMetadata.webCommandMetadata.url));
     const d = url && destino(url);
     if (d) { location.replace(d); }
   });
 
-  // ---------- arrumação de cada página ----------
+  // ---------- 收拾每个页面 ----------
   function teatro() {
     const flexy = document.querySelector('ytd-watch-flexy:not([hidden])');
     if (!flexy || location.pathname !== '/watch') return true;
@@ -99,17 +99,17 @@
     return false;
   }
 
-  // capas em alta: no Assistir mais tarde o YouTube manda a capa pequena (feita pra lista estreita)
+  // 高清封面：稍后观看页 YouTube 给的是小图（为窄列表准备的）
   function capaBoa(img) {
     const m = (img.getAttribute('src') || '').match(/^https:\/\/i\.ytimg\.com\/vi(?:_webp)?\/([\w-]{11})\/(?!hq720)/);
     if (!m || !img.closest('ytd-playlist-video-renderer')) return;
     const id = m[1];
     const baixa = () => { if (img.dataset.telaCapa === 'baixa') return; img.dataset.telaCapa = 'baixa'; img.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; };
-    // avisos ao lado dos do YouTube, nunca no lugar: ele usa o "carregou" pra mostrar a capa
+    // 监听器和 YouTube 自己的并存而不是顶替：它要靠 load 事件显示封面
     if (!img.dataset.telaOuve) {
       img.dataset.telaOuve = '1';
       img.addEventListener('error', baixa);
-      // sem a versão em alta, às vezes o YouTube devolve uma imagem cinza de 120 px em vez de erro
+      // 没有高清图时，YouTube 有时不报错，而是回一张 120 px 的灰图
       img.addEventListener('load', () => { if (img.naturalWidth && img.naturalWidth < 400 && /hq720/.test(img.src)) baixa(); });
     }
     if (img.dataset.telaCapa !== 'baixa') img.src = 'https://i.ytimg.com/vi/' + id + '/hq720.jpg';
@@ -123,8 +123,8 @@
     }
   });
 
-  // foto do canal nos cartões do Assistir mais tarde: o YouTube não manda nessa página,
-  // então busca uma vez por canal e guarda no localStorage
+  // 稍后观看卡片上的频道头像：这页 YouTube 不下发，
+  // 所以每个频道只取一次，缓存进 localStorage
   const AVATARES = 'tela-avatares';
   let avatares = {};
   try { avatares = JSON.parse(localStorage.getItem(AVATARES) || '{}'); } catch (e) {}
@@ -177,7 +177,7 @@
         a.appendChild(document.createElement('img'));
         meta.prepend(a);
       }
-      if (a.dataset.canal === id) return;   // o YouTube reaproveita o cartão pra outro vídeo: confere sempre
+      if (a.dataset.canal === id) return;   // YouTube 会把同一个卡片复用给别的视频：每次都得核对
       a.dataset.canal = id;
       a.href = '/channel/' + id;
       const img = a.firstChild;
@@ -186,7 +186,7 @@
       if (avatares[id]) usar(avatares[id]); else buscarAvatar(id).then(usar);
     });
   }
-  // capas em alta e fotos de canal só valem nas playlists: fora delas, nada fica ligado
+  // 高清封面和频道头像只在播放列表页生效，其它页面一律关掉
   let relogioAvatares = null, olhandoCapas = false;
   function ligarPlaylist() {
     const naPlaylist = location.pathname === '/playlist';
@@ -204,12 +204,12 @@
   window.addEventListener('yt-navigate-finish', ligarPlaylist);
   document.addEventListener('DOMContentLoaded', ligarPlaylist);
 
-  // ---------- modo cinema: só o vídeo na janela, com controles no estilo do Apple TV ----------
-  // Ligado pelo Swift (botão de TV na barra, ⌘⇧C). A página avisa o Swift pelo canal "tela".
+  // ---------- 影院模式：窗口里只剩视频，控制条走 Apple TV 风格 ----------
+  // 由 Swift 打开（工具栏的 TV 按钮、⌘⇧C）。页面通过 "tela" 通道回报给 Swift。
   const avisar = (msg) => { try { window.webkit.messageHandlers.tela.postMessage(msg); } catch (e) {} };
   const player = () => document.getElementById('movie_player');
   let cinema = false, painel = null, sumir = null, relogio = null, arrastando = false;
-  // a página do YouTube não aceita montar HTML a partir de texto (Trusted Types), então tudo é criado elemento por elemento
+  // YouTube 页面禁止把字符串拼成 HTML（Trusted Types），所以全部逐个元素创建
   const SVG = 'http://www.w3.org/2000/svg';
   const ICONES = {
     voltar: { p: ['M11.5 4.5V2L7 5.5l4.5 3.5V6.5a6.5 6.5 0 1 1-6.36 7.8 1 1 0 1 0-1.96.4A8.5 8.5 0 1 0 11.5 4.5z'], t: '10' },
@@ -246,10 +246,10 @@
   function pular(seg) { const p = player(); if (!p || !p.getCurrentTime) return; p.seekTo(Math.max(0, p.getCurrentTime() + seg), true); atualizarPainel(); mostrarControles(); }
   function montarPainel() {
     if (painel) return painel;
-    const bSair = el('button', 'tc-sair', [icone('sair')], 'Sair do modo cinema (Esc)');
-    const bVolta = el('button', 'tc-pulo', [icone('voltar')], 'Voltar 10 segundos (←)'); bVolta.dataset.seg = '-10';
-    const bPlay = el('button', 'tc-play', [], 'Tocar ou pausar (espaço)');
-    const bAvanca = el('button', 'tc-pulo', [icone('avancar')], 'Avançar 10 segundos (→)'); bAvanca.dataset.seg = '10';
+    const bSair = el('button', 'tc-sair', [icone('sair')], '退出影院模式（Esc）');
+    const bVolta = el('button', 'tc-pulo', [icone('voltar')], '后退 10 秒（←）'); bVolta.dataset.seg = '-10';
+    const bPlay = el('button', 'tc-play', [], '播放或暂停（空格）');
+    const bAvanca = el('button', 'tc-pulo', [icone('avancar')], '前进 10 秒（→）'); bAvanca.dataset.seg = '10';
     painel = el('div', '', [
       el('div', 'tc-topo', [bSair, el('div', 'tc-titulo')]),
       el('div', 'tc-meio', [bVolta, bPlay, bAvanca]),
@@ -259,7 +259,7 @@
     painel.querySelector('.tc-sair').onclick = (e) => { e.stopPropagation(); avisar({ acao: 'sairCinema' }); };
     painel.querySelector('.tc-play').onclick = (e) => { e.stopPropagation(); alternarPlay(); };
     painel.querySelectorAll('.tc-pulo').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pular(+b.dataset.seg); }; });
-    // clique no vídeo toca/pausa; clique duplo põe a janela em tela cheia
+    // 点视频=播放/暂停；双击=把窗口切到全屏
     painel.addEventListener('click', (e) => { if (e.target === painel || e.target.classList.contains('tc-meio')) alternarPlay(); });
     painel.addEventListener('dblclick', (e) => { if (e.target === painel || e.target.classList.contains('tc-meio')) { alternarPlay(); avisar({ acao: 'telaCheia' }); } });
     painel.addEventListener('mousemove', mostrarControles);
@@ -335,18 +335,18 @@
       clearInterval(relogio); clearTimeout(sumir);
       avisar({ acao: 'controles', ver: true });
     }
-    // o player do YouTube recalcula o tamanho do vídeo no resize
+    // YouTube 播放器只在 resize 时重算视频尺寸
     setTimeout(() => window.dispatchEvent(new Event('resize')), 30);
     setTimeout(() => window.dispatchEvent(new Event('resize')), 300);
     return cinema;
   };
   window.addEventListener('yt-navigate-start', () => { if (cinema) avisar({ acao: 'sairCinema' }); });
 
-  // brilho colorido no hover: o YouTube escreve no cartão uma cor tirada da capa (pra pintar o fundo,
-  // que o estilo anula). Aqui a cor vai pra --tela-brilho, e a sombra da capa usa ela.
-  // O filtro de atributo faz o olheiro só acordar quando um cartão entra ou sai do hover.
-  // o YouTube escreve a cor no cartão um instante depois do mouse entrar (por atributo ou classe,
-  // conforme a versão), então lê quando o mouse entra no cartão, sem olheiro na página toda
+  // 悬停彩色光晕：YouTube 会把从封面取的颜色写到卡片上（用来铺背景，
+  // 这里被样式清掉了）。这里把该颜色转存到 --tela-brilho，封面阴影用它。
+  // 属性过滤让观察器只在卡片进出悬停时才醒。
+  // YouTube 会在鼠标进入后过一会儿才写颜色（按属性还是按 class，
+  // 各版本不一样），所以鼠标进卡片时直接读，不用全页观察器
   function lerBrilho(el) {
     const c = (el.style.backgroundColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
     if (c) el.style.setProperty('--tela-brilho', c[1] + ',' + c[2] + ',' + c[3]);
@@ -360,10 +360,10 @@
     if (!lerBrilho(el)) [80, 250, 600].forEach((t) => setTimeout(() => { if (cartaoAtual === el) lerBrilho(el); }, t));
   }, { passive: true, capture: true });
 
-  // ---------- troca de aba por dentro do site (sem recarregar o YouTube inteiro) ----------
-  // As abas da barra chamam telaNavegar(caminho). Ele pede a troca pro próprio YouTube, do mesmo jeito
-  // que um clique num link do site, e espera o endereço mudar. Se não mudar em 2,5 s, devolve false
-  // e o Swift recarrega a página como antes.
+  // ---------- 站内切标签（不重载整个 YouTube） ----------
+  // 工具栏标签调用 telaNavegar(caminho)：用和点击站内链接一样的方式让 YouTube 自己换页，
+  // 然后等地址变化。2.5 秒内没变就返回 false，
+  // 由 Swift 按老办法整页加载。
   const PAGINAS = {
     '/feed/subscriptions': { id: 'FEsubscriptions', tipo: 'WEB_PAGE_TYPE_BROWSE' },
     '/': { id: 'FEwhat_to_watch', tipo: 'WEB_PAGE_TYPE_BROWSE' },
@@ -377,7 +377,7 @@
     const p = PAGINAS[caminho];
     const app = document.querySelector('ytd-app');
     if (!p || !app) return pronto(false);
-    // clicou na aba em que já está: volta pro topo, como nos apps da Apple
+    // 点的是当前标签：回到顶部，和 Apple 自家 App 一样
     if (aqui() === caminho) { window.scrollTo({ top: 0, behavior: 'smooth' }); return pronto(true); }
     const endpoint = {
       commandMetadata: { webCommandMetadata: { url: caminho, webPageType: p.tipo, rootVe: 0 } },
@@ -393,12 +393,12 @@
     }, 50);
   });
 
-  // tela cheia do player: o navegador avisa quando entra e sai; o estilo usa html[tela-tela-cheia].
-  // (dentro do app o YouTube não marca o ytd-watch-flexy com fullscreen, então não dá pra depender dele)
+  // 播放器全屏：进入/退出由浏览器通知，样式挂在 html[tela-tela-cheia] 上。
+  // （App 内 YouTube 不会给 ytd-watch-flexy 打 fullscreen 标记，不能依赖它）
   function marcarTelaCheia() {
     const el = document.fullscreenElement || document.webkitFullscreenElement;
     if (el) html.setAttribute('tela-tela-cheia', ''); else html.removeAttribute('tela-tela-cheia');
-    // pra conferir depois qual elemento foi pra tela cheia (modo de teste)
+    // 记录是哪个元素进了全屏，方便事后排查（测试模式）
     window.__telaTelaCheia = el ? (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '')) : null;
     setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
   }

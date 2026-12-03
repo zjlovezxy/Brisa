@@ -1,33 +1,33 @@
-// Brisa: um jeito calmo de assistir YouTube no Mac. Janela nativa (no macOS 26, barra em Liquid Glass)
-// com o youtube.com por baixo, restilizado pelo web/estilo.css e com as regras do web/tela.js
-// (início = Inscrições, sem Shorts, recomendações ao lado dos comentários). Montar com ./montar.sh.
-// Não é afiliado ao YouTube nem ao Google.
+// Brisa：在 Mac 上安安静静看 YouTube。原生窗口（macOS 26 上是 Liquid Glass 工具栏），
+// 底下装的是真正的 youtube.com，视觉由 web/estilo.css 重做，行为规则在 web/tela.js。
+// 启动即订阅页，没有 Shorts，推荐视频放在评论旁边。用 ./montar.sh 编译。
+// 与 YouTube、Google 均无关联。
 import AppKit
 import WebKit
 
 let SITE = "https://www.youtube.com"
 let ABA_INICIAL = "/feed/subscriptions"
 let INICIO = URL(string: SITE + ABA_INICIAL)!
-// a aba Música é outro site (o YouTube Music): o "caminho" dela já é o endereço completo
+// 音乐标签页是另一个站点（YouTube Music）：它的「路径」本身就是完整地址
 let ABA_MUSICA = "https://music.youtube.com/"
 func enderecoDaAba(_ caminho: String) -> URL {
   URL(string: caminho.hasPrefix("https://") ? caminho : SITE + caminho)!
 }
-// Agente de Safari: o Google recusa login em navegador que ele não reconhece
+// 冒充 Safari 的 UA：Google 会拒绝在不认识的浏览器里登录
 let AGENTE = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
 
 struct Secao { let nome: String; let simbolo: String; let caminho: String }
 let SECOES: [Secao] = [
-  Secao(nome: "Inscrições", simbolo: "play.square.stack", caminho: "/feed/subscriptions"),
-  Secao(nome: "Assistir mais tarde", simbolo: "clock", caminho: "/playlist?list=WL"),
-  Secao(nome: "Indicações", simbolo: "sparkles", caminho: "/"),
-  Secao(nome: "Histórico", simbolo: "clock.arrow.circlepath", caminho: "/feed/history"),
-  Secao(nome: "Playlists", simbolo: "list.bullet.rectangle", caminho: "/feed/playlists"),
-  Secao(nome: "Canais", simbolo: "person.2", caminho: "/feed/channels"),
-  Secao(nome: "Música", simbolo: "music.note", caminho: ABA_MUSICA),
+  Secao(nome: "订阅", simbolo: "play.square.stack", caminho: "/feed/subscriptions"),
+  Secao(nome: "稍后观看", simbolo: "clock", caminho: "/playlist?list=WL"),
+  Secao(nome: "推荐", simbolo: "sparkles", caminho: "/"),
+  Secao(nome: "历史记录", simbolo: "clock.arrow.circlepath", caminho: "/feed/history"),
+  Secao(nome: "播放列表", simbolo: "list.bullet.rectangle", caminho: "/feed/playlists"),
+  Secao(nome: "频道", simbolo: "person.2", caminho: "/feed/channels"),
+  Secao(nome: "音乐", simbolo: "music.note", caminho: ABA_MUSICA),
 ]
 
-// hosts que abrem dentro do app; o resto vai pro navegador padrão
+// 在 App 内打开的域名；其余交给系统默认浏览器
 func hostDeDentro(_ host: String?) -> Bool {
   guard let h = host?.lowercased() else { return false }
   let dentro = ["youtube.com", "google.com", "google.com.br", "gstatic.com", "googleusercontent.com",
@@ -35,9 +35,9 @@ func hostDeDentro(_ host: String?) -> Bool {
   return dentro.contains { h == $0 || h.hasSuffix("." + $0) }
 }
 
-// Endereço que veio de link de página (descrição, comentário, janela nova) só sai do app se for da web
-// ou de e-mail. Sem esse filtro, um link como youtube.com/redirect?q=file:///...app abria qualquer app
-// ou arquivo do Mac sem perguntar. Falha apontada pelo vinicius1209 (PR #1), corrigida na 1.0.1.
+// 页面里的链接（简介、评论、新窗口）只有 http/https/mailto 才会离开 App。
+// 少了这道过滤，youtube.com/redirect?q=file:///...app 这样的链接就能静默拉起本机任意 App
+// 或文件。该缺陷由 vinicius1209 报告（PR #1），1.0.1 修掉。
 func abrirForaDoApp(_ u: URL) {
   guard let esquema = u.scheme?.lowercased(), ["http", "https", "mailto"].contains(esquema) else { return }
   NSWorkspace.shared.open(u)
@@ -50,13 +50,13 @@ func recurso(_ nome: String, _ ext: String) -> String {
 }
 
 func textoJS(_ s: String) -> String {
-  let d = try! JSONSerialization.data(withJSONObject: [s], options: [])
-  let a = String(data: d, encoding: .utf8)!
+  guard let d = try? JSONSerialization.data(withJSONObject: [s], options: []),
+        let a = String(data: d, encoding: .utf8), a.count >= 2 else { return "\"\"" }
   return String(a.dropFirst().dropLast())
 }
 
-// faixa invisível no topo pra arrastar a janela quando a barra some (modo cinema);
-// clique duplo nela faz o zoom, como na barra de título normal
+// 顶端一条透明带：工具栏消失（影院模式）时靠它拖动窗口，
+// 双击等同标题栏双击缩放
 final class Alca: NSView {
   var aoMexer: (() -> Void)?
   override var mouseDownCanMoveWindow: Bool { true }
@@ -86,14 +86,14 @@ extension NSToolbarItem.Identifier {
 }
 
 final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, NSSearchFieldDelegate {
-  // uma página do YouTube por aba: trocar de aba só troca qual página está à vista.
-  // web é sempre a página da aba à vista.
+  // 每个标签页一个 YouTube 页面：切标签只换「哪一页在最前面」
+  // web 永远指向当前可见的那一页
   var web: WKWebView
   var paginas: [String: WKWebView] = [:]
   var abaAtual = ABA_INICIAL
   let conteudo = WKUserContentController()
   let fundo = NSView()
-  var olhos: [NSKeyValueObservation] = []
+  var olhos: [ObjectIdentifier: [NSKeyValueObservation]] = [:]
   var filaPre: [String] = []
   weak var carregandoPre: WKWebView?
   var comecouPre = false
@@ -115,8 +115,8 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     let semRec = UserDefaults.standard.bool(forKey: "semRecomendacoes")
     let fonte = "if (/(^|\\.)youtube\\.com$/.test(location.hostname) && location.hostname !== 'music.youtube.com') {\nconst TELA_CLARO = \(claro);\nconst TELA_SEM_REC = \(semRec);\nconst TELA_CSS = \(textoJS(recurso("estilo", "css")));\n\(recurso("tela", "js"))\n}"
     uc.addUserScript(WKUserScript(source: fonte, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-    // no YouTube Music o estilo do Brisa não entra (quebraria a página dele): só some a barra de rolagem,
-    // como no resto do app. A rolagem continua pelo trackpad e pelo mouse.
+    // YouTube Music 不套 Brisa 的样式（会把它页面弄坏）：只隐藏滚动条
+    // 和 App 其他地方一致。滚动照旧用触控板或鼠标。
     let musica = """
       if (location.hostname === 'music.youtube.com') {
         const s = document.createElement('style');
@@ -129,7 +129,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
 
   var claro: Bool { UserDefaults.standard.bool(forKey: "temaClaro") }
 
-  // todas as páginas dividem o mesmo script (estilo + tela.js) e os mesmos dados (login, cookies)
+  // 所有页面共享同一套脚本（样式 + tela.js）和同一份数据（登录态、cookie）
   static func novaPagina(_ uc: WKUserContentController) -> WKWebView {
     let cfg = WKWebViewConfiguration()
     cfg.userContentController = uc
@@ -141,11 +141,14 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     v.customUserAgent = AGENTE
     v.allowsBackForwardNavigationGestures = true
     v.allowsMagnification = true
-    if #available(macOS 13.3, *) { v.isInspectable = true }
-    // zoom da interface (⌘+ ⌘− ⌘0), salvo entre aberturas
+    // 只有调试模式（YT_DEPURAR）才开放 Web Inspector：否则谁都能翻看登录会话
+    if #available(macOS 13.3, *), ProcessInfo.processInfo.environment["YT_DEPURAR"] != nil { v.isInspectable = true }
+    // 界面缩放（⌘+ ⌘− ⌘0），跨启动保存
     let zoomSalvo = UserDefaults.standard.double(forKey: "zoom")
     v.pageZoom = zoomSalvo > 0 ? zoomSalvo : 1
-    v.setValue(false, forKey: "drawsBackground")
+    // WKWebView 没有公开的透明背景开关，drawsBackground 是私有 KVC 键。
+    // 先探测 getter 是否存在：哪天系统删掉它，也只是退回不透明，不会抛 NSUnknownKeyException。
+    if v.responds(to: Selector(("drawsBackground"))) { v.setValue(false, forKey: "drawsBackground") }
     return v
   }
 
@@ -164,8 +167,8 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     w.toolbarStyle = .unified
 
     w.minSize = NSSize(width: 820, height: 560)
-    // a página ocupa tudo; a alça fica por cima, no topo: o vazio da barra de vidro deixa o clique
-    // passar pra página, então sem ela não dá pra arrastar a janela (nem com a barra, nem no modo cinema)
+    // 页面占满整窗，透明带盖在最上层：玻璃工具栏的空白会让点击穿透到页面
+    // 没有它就拖不动窗口（工具栏在场时也一样，影院模式下更是）
     w.tabbingMode = .disallowed
     super.init(window: w)
     fundo.addSubview(alca)
@@ -182,7 +185,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     w.toolbar = barra
 
     ponte.dono = self
-    // mouse no topo só importa no modo cinema (mostra os controles), e no máximo a cada 0,15 s
+    // 顶端鼠标事件只在影院模式有用（唤出控制条），且最多每 0.15 秒一次
     var ultimoMexer = Date.distantPast
     alca.aoMexer = { [weak self] in
       guard let self = self, self.cinema, Date().timeIntervalSince(ultimoMexer) > 0.15 else { return }
@@ -195,12 +198,11 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     mostrar(web)
     aplicarTemaNaJanela()
     web.load(URLRequest(url: INICIO))
-    // a cada 10 min, as abas pré-carregadas que estão paradas na página inicial delas se atualizam por trás
-    relogioAtualizar = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in self?.atualizarAbasPorTras() }
+    ligarRelogio()
     ligarDepuracao()
   }
 
-  // ---------- páginas por aba e pré-carregamento ----------
+  // ---------- 每标签一页 与 预加载 ----------
   func prepararPagina(_ v: WKWebView) {
     v.frame = fundo.bounds
     v.autoresizingMask = [.width, .height]
@@ -209,12 +211,12 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     v.uiDelegate = self
     v.underPageBackgroundColor = corDeFundo
     v.appearance = aparenciaDaPagina(v)
-    // as de trás ficam transparentes (não escondidas): assim o navegador continua desenhando
-    // a página delas, e a troca de aba já mostra tudo pronto
+    // 后台页设成透明而不是隐藏：WebKit 会继续绘制它们
+    // 切标签时画面已经准备好了
     v.alphaValue = 0
-    // página nova entra por baixo de todas: transparente, ela ainda recebe clique e rolagem se ficar na frente
+    // 新页插到最底层：透明也一样会拦截点击和滚动，所以必须压在后面
     fundo.addSubview(v, positioned: .below, relativeTo: nil)
-    olhos += [
+    olhos[ObjectIdentifier(v)] = [
       v.observe(\.url, options: [.new]) { [weak self, weak v] _, _ in
         guard let self = self, let v = v, v === self.web else { return }
         self.marcarSecao()
@@ -223,7 +225,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       v.observe(\.canGoForward) { [weak self, weak v] _, _ in if let self = self, v === self.web { self.atualizarSetas() } },
     ]
   }
-  // a página do YouTube Music fica abaixo da barra de vidro, em vez de por baixo dela
+  // YouTube Music 的页面排在玻璃工具栏下面，而不是被它盖住
   var paginaMusica: WKWebView? { paginas[ABA_MUSICA] }
   func paginaDaMusica(_ v: WKWebView) -> Bool { v === paginaMusica }
   func ajustarMolduraDaMusica() {
@@ -233,7 +235,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     v.autoresizingMask = [.width, .height]
   }
   func mostrar(_ v: WKWebView) {
-    fundo.addSubview(v, positioned: .below, relativeTo: alca)   // vai pra frente das outras páginas
+    fundo.addSubview(v, positioned: .below, relativeTo: alca)   // 移到其它页面之前
     for p in paginas.values where p !== v { p.alphaValue = 0 }
     v.alphaValue = 1
   }
@@ -246,7 +248,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     v.load(URLRequest(url: enderecoDaAba(caminho)))
     return v
   }
-  // Desligado: só carrega ao clicar. Principais: as 4 primeiras abas. Todas: todas as abas visíveis.
+  // 关：点了才加载。主要：前 4 个标签页。全部：所有可见标签页。
   var modoPre: String { UserDefaults.standard.string(forKey: "preCarregar") ?? "desligado" }
   var abasParaPreCarregar: [String] {
     let visiveis = abasVisiveis.map { $0.caminho }
@@ -260,7 +262,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     filaPre = abasParaPreCarregar.filter { paginas[$0] == nil }
     if carregandoPre == nil { proximaPre() }
   }
-  // uma de cada vez: a próxima só começa quando a anterior termina (ou depois de 15 s)
+  // 串行：上一页加载完（或 15 秒超时）才开始下一页
   func proximaPre() {
     while let c = filaPre.first {
       filaPre.removeFirst()
@@ -278,13 +280,27 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
   @objc func escolherPre(_ m: NSMenuItem) {
     guard let modo = m.representedObject as? String else { return }
     UserDefaults.standard.set(modo, forKey: "preCarregar")
-    // libera a memória das abas que saíram da lista (menos a que está à vista)
+    // 释放被移出列表的标签页（当前可见的那页除外）
     let manter = Set(abasParaPreCarregar + [abaAtual, ABA_INICIAL])
-    for (c, v) in paginas where !manter.contains(c) { v.removeFromSuperview(); paginas[c] = nil }
+    for (c, _) in paginas where !manter.contains(c) { descartar(c) }
     comecarPreCarregamento()
   }
+  // 丢一页：连同挂在它身上的 KVO 一起断掉。只把 paginas[c] 置空的话，
+  // 观察者还攥着 WKWebView 不放，页面虽然离开视图树，进程里的内容也不会释放。
+  func descartar(_ caminho: String) {
+    guard let v = paginas[caminho], v !== web else { return }
+    olhos.removeValue(forKey: ObjectIdentifier(v))?.forEach { $0.invalidate() }
+    v.navigationDelegate = nil
+    v.uiDelegate = nil
+    v.stopLoading()
+    v.removeFromSuperview()
+    paginas[caminho] = nil
+  }
   func atualizarAbasPorTras() {
-    for (c, v) in paginas where v !== web && caminhoDe(v) == c && !v.isLoading { v.reload() }
+    for (c, v) in paginas where v !== web && c != ABA_MUSICA && caminhoDe(v) == c && !v.isLoading {
+      // Music 页排除在外：它一 reload，正在放的音乐就断了
+      v.reload()
+    }
   }
   func caminhoDe(_ v: WKWebView) -> String? {
     guard let u = v.url else { return nil }
@@ -295,7 +311,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
   }
   required init?(coder: NSCoder) { fatalError() }
 
-  // ---------- barra de ferramentas (o macOS 26 desenha cada grupo em vidro) ----------
+  // ---------- 工具栏（macOS 26 会把每组控件画成玻璃） ----------
   func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] {
     [.navegar, .flexibleSpace, .secoes, .flexibleSpace, .cinema, .busca, .tema, .conta]
   }
@@ -307,15 +323,15 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       navegar.segmentCount = 2
       navegar.trackingMode = .momentary
       navegar.segmentStyle = .separated
-      navegar.setImage(NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "Voltar"), forSegment: 0)
-      navegar.setImage(NSImage(systemSymbolName: "chevron.right", accessibilityDescription: "Avançar"), forSegment: 1)
-      navegar.setToolTip("Voltar", forSegment: 0)
-      navegar.setToolTip("Avançar", forSegment: 1)
+      navegar.setImage(NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "后退"), forSegment: 0)
+      navegar.setImage(NSImage(systemSymbolName: "chevron.right", accessibilityDescription: "前进"), forSegment: 1)
+      navegar.setToolTip("后退", forSegment: 0)
+      navegar.setToolTip("前进", forSegment: 1)
       navegar.target = self
       navegar.action = #selector(clicouNavegar(_:))
       let item = NSToolbarItem(itemIdentifier: id)
       item.view = navegar
-      item.label = "Navegar"
+      item.label = "导航"
       atualizarSetas()
       return item
     case .secoes:
@@ -326,11 +342,11 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       montarAbas()
       let item = NSToolbarItem(itemIdentifier: id)
       item.view = secoes
-      item.label = "Seções"
+      item.label = "分区"
       return item
     case .busca:
       let item = NSSearchToolbarItem(itemIdentifier: id)
-      item.searchField.placeholderString = "Buscar no YouTube"
+      item.searchField.placeholderString = "在 YouTube 中搜索"
       item.searchField.sendsWholeSearchString = true
       item.searchField.target = self
       item.searchField.action = #selector(buscou(_:))
@@ -339,9 +355,9 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       return item
     case .cinema:
       let item = NSToolbarItem(itemIdentifier: id)
-      item.label = "Modo cinema"
-      item.toolTip = "Modo cinema: só o vídeo na janela (⌘⇧C)"
-      item.image = NSImage(systemSymbolName: "tv", accessibilityDescription: "Modo cinema")
+      item.label = "影院模式"
+      item.toolTip = "影院模式：窗口里只留视频（⌘⇧C）"
+      item.image = NSImage(systemSymbolName: "tv", accessibilityDescription: "影院模式")
       item.target = self
       item.action = #selector(alternarCinema)
       item.isBordered = true
@@ -351,8 +367,8 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       return item
     case .tema:
       let item = NSToolbarItem(itemIdentifier: id)
-      item.label = "Tema"
-      item.toolTip = "Alternar modo claro e escuro"
+      item.label = "主题"
+      item.toolTip = "在浅色与深色之间切换"
       item.target = self
       item.action = #selector(alternarTema)
       item.isBordered = true
@@ -361,16 +377,16 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       return item
     case .conta:
       let item = NSMenuToolbarItem(itemIdentifier: id)
-      item.label = "Conta"
+      item.label = "账号"
       item.showsIndicator = false
       menuConta.delegate = self
       item.menu = menuConta
       botaoConta = item
-      // a última foto guardada aparece na hora; a página confirma depois
+      // 先用上次缓存下来的头像，页面加载后再校正
       if let d = UserDefaults.standard.data(forKey: "fotoConta"), let img = NSImage(data: d) {
         item.image = Janela.redonda(img)
       } else {
-        item.image = NSImage(systemSymbolName: "person.crop.circle", accessibilityDescription: "Conta")
+        item.image = NSImage(systemSymbolName: "person.crop.circle", accessibilityDescription: "账号")
       }
       return item
     default:
@@ -378,7 +394,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     }
   }
 
-  // ---------- zoom da interface ----------
+  // ---------- 界面缩放 ----------
   @objc func aumentarZoom() { mudarZoom(web.pageZoom + 0.1) }
   @objc func diminuirZoom() { mudarZoom(web.pageZoom - 0.1) }
   @objc func zoomNormal() { mudarZoom(1) }
@@ -389,7 +405,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     avisarAlturaDaBarra()
   }
 
-  // ---------- menus que mudam: conta (com os ajustes do app) e abas ----------
+  // ---------- 动态菜单：账号（含 App 设置）与标签页 ----------
   func menuNeedsUpdate(_ menu: NSMenu) {
     if menu === menuConta { montarMenuConta() }
     else if menu.identifier?.rawValue == "abas" { menu.removeAllItems(); itensDeAbas().forEach(menu.addItem) }
@@ -408,46 +424,46 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       let sm = NSMenu(title: t); itens.forEach(sm.addItem); raiz.submenu = sm
       m.addItem(raiz)
     }
-    // conta do YouTube
-    let titulo = NSMenuItem(title: "Conta do YouTube", action: nil, keyEquivalent: ""); titulo.isEnabled = false
+    // YouTube 账号
+    let titulo = NSMenuItem(title: "YouTube 账号", action: nil, keyEquivalent: ""); titulo.isEnabled = false
     m.addItem(titulo)
-    add("Entrar na conta do Google", #selector(entrar), "person.badge.plus")
-    add("Trocar de conta", #selector(trocarConta), "person.2")
-    add("Notificações", #selector(notificacoes), "bell")
-    add("Configurações do YouTube", #selector(configuracoes), "gearshape")
-    add("Sair da conta", #selector(sairDaConta), "rectangle.portrait.and.arrow.right")
+    add("登录 Google 账号", #selector(entrar), "person.badge.plus")
+    add("切换账号", #selector(trocarConta), "person.2")
+    add("通知", #selector(notificacoes), "bell")
+    add("YouTube 设置", #selector(configuracoes), "gearshape")
+    add("退出登录", #selector(sairDaConta), "rectangle.portrait.and.arrow.right")
     m.addItem(.separator())
-    // ajustes do app
-    let ajustes = NSMenuItem(title: "Ajustes do app", action: nil, keyEquivalent: ""); ajustes.isEnabled = false
+    // App 设置
+    let ajustes = NSMenuItem(title: "App 设置", action: nil, keyEquivalent: ""); ajustes.isEnabled = false
     m.addItem(ajustes)
-    sub("Abas na barra", "rectangle.split.3x1", itensDeAbas())
-    let escuro = NSMenuItem(title: "Escuro", action: #selector(escolherTema(_:)), keyEquivalent: ""); escuro.tag = 0
-    let clarinho = NSMenuItem(title: "Claro", action: #selector(escolherTema(_:)), keyEquivalent: ""); clarinho.tag = 1
+    sub("工具栏标签页", "rectangle.split.3x1", itensDeAbas())
+    let escuro = NSMenuItem(title: "深色", action: #selector(escolherTema(_:)), keyEquivalent: ""); escuro.tag = 0
+    let clarinho = NSMenuItem(title: "浅色", action: #selector(escolherTema(_:)), keyEquivalent: ""); clarinho.tag = 1
     for i in [escuro, clarinho] { i.target = self; i.state = (i.tag == 1) == claro ? .on : .off }
-    sub("Tema", "circle.lefthalf.filled", [escuro, clarinho])
-    let rec = NSMenuItem(title: "Recomendações ao lado dos comentários", action: #selector(alternarRecomendacoes), keyEquivalent: "")
+    sub("主题", "circle.lefthalf.filled", [escuro, clarinho])
+    let rec = NSMenuItem(title: "评论旁的推荐视频", action: #selector(alternarRecomendacoes), keyEquivalent: "")
     rec.target = self; rec.state = semRecomendacoes ? .off : .on
     rec.image = NSImage(systemSymbolName: "sidebar.right", accessibilityDescription: nil)
     m.addItem(rec)
-    let zoom = NSMenuItem(title: "Tamanho: \(Int((web.pageZoom * 100).rounded()))%", action: nil, keyEquivalent: ""); zoom.isEnabled = false
-    let mais = NSMenuItem(title: "Aumentar", action: #selector(aumentarZoom), keyEquivalent: "")
-    let menos = NSMenuItem(title: "Diminuir", action: #selector(diminuirZoom), keyEquivalent: "")
-    let normal = NSMenuItem(title: "Tamanho normal", action: #selector(zoomNormal), keyEquivalent: "")
+    let zoom = NSMenuItem(title: "大小：\(Int((web.pageZoom * 100).rounded()))%", action: nil, keyEquivalent: ""); zoom.isEnabled = false
+    let mais = NSMenuItem(title: "放大", action: #selector(aumentarZoom), keyEquivalent: "")
+    let menos = NSMenuItem(title: "缩小", action: #selector(diminuirZoom), keyEquivalent: "")
+    let normal = NSMenuItem(title: "默认大小", action: #selector(zoomNormal), keyEquivalent: "")
     for i in [mais, menos, normal] { i.target = self }
-    sub("Tamanho da interface", "textformat.size", [zoom, .separator(), mais, menos, normal])
-    let pre: [(String, String)] = [("desligado", "Desligado (carrega ao clicar)"),
-                                   ("principais", "Principais (Inscrições, Assistir mais tarde, Indicações e Histórico)"),
-                                   ("todas", "Todas as abas")]
+    sub("界面大小", "textformat.size", [zoom, .separator(), mais, menos, normal])
+    let pre: [(String, String)] = [("desligado", "关闭（点击时才加载）"),
+                                   ("principais", "主要（订阅、稍后观看、推荐、历史记录）"),
+                                   ("todas", "全部标签页")]
     let itensPre = pre.map { (modo, nome) -> NSMenuItem in
       let i = NSMenuItem(title: nome, action: #selector(escolherPre(_:)), keyEquivalent: "")
       i.target = self; i.representedObject = modo; i.state = modoPre == modo ? .on : .off
       return i
     }
-    let nota = NSMenuItem(title: "Cada aba carregada usa uns 200 a 400 MB de memória", action: nil, keyEquivalent: "")
+    let nota = NSMenuItem(title: "每个已加载的标签页会占用数百 MB 内存", action: nil, keyEquivalent: "")
     nota.isEnabled = false
-    sub("Pré-carregar abas", "bolt.horizontal", itensPre + [.separator(), nota])
+    sub("预加载标签页（重启后生效）", "bolt.horizontal", itensPre + [.separator(), nota])
   }
-  // coluna "A seguir" na página do vídeo: dá pra esconder e ficar só com o player e os comentários
+  // 视频页右侧的「接下来播放」：可以关掉，只留播放器和评论
   var semRecomendacoes: Bool { UserDefaults.standard.bool(forKey: "semRecomendacoes") }
   @objc func alternarRecomendacoes() {
     let sem = !semRecomendacoes
@@ -457,7 +473,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
   }
   @objc func escolherTema(_ m: NSMenuItem) { if (m.tag == 1) != claro { alternarTema() } }
 
-  // ---------- foto da conta no botão do canto ----------
+  // ---------- 角上的账号头像 ----------
   static func redonda(_ img: NSImage, lado: CGFloat = 22) -> NSImage {
     let r = NSImage(size: NSSize(width: lado, height: lado), flipped: false) { ret in
       NSBezierPath(ovalIn: ret).addClip()
@@ -467,7 +483,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     r.isTemplate = false
     return r
   }
-  // a foto vem da própria página: os dados do botão de conta do cabeçalho do YouTube (escondido no app)
+  // 头像取页面自己渲染的数据：YouTube 顶栏那个（在 App 里被隐藏的）账号按钮
   func atualizarFotoConta() {
     let js = """
       (function(){var r=document.querySelector('ytd-topbar-menu-button-renderer');var t=r&&r.data&&r.data.avatar&&r.data.avatar.thumbnails;
@@ -476,10 +492,10 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       """
     web.evaluateJavaScript(js) { [weak self] r, _ in
       guard let self = self, var url = r as? String, !url.isEmpty else { return }
-      if url == "SAIU" {   // sem conta: volta o ícone padrão
+      if url == "SAIU" {   // 没登录：换回默认图标
         self.fotoContaURL = ""
         UserDefaults.standard.removeObject(forKey: "fotoConta")
-        self.botaoConta?.image = NSImage(systemSymbolName: "person.crop.circle", accessibilityDescription: "Conta")
+        self.botaoConta?.image = NSImage(systemSymbolName: "person.crop.circle", accessibilityDescription: "账号")
         return
       }
       if url.hasPrefix("//") { url = "https:" + url }
@@ -495,7 +511,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     }
   }
 
-  // ---------- modo cinema: só o vídeo na janela ----------
+  // ---------- 影院模式：窗口里只剩视频 ----------
   @objc func alternarCinema() { cinema ? sairCinema() : entrarCinema() }
   func entrarCinema() {
     guard web.url?.path == "/watch", let w = window else { return }
@@ -530,7 +546,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       NSAnimationContext.runAnimationGroup { c in c.duration = 0.3; v.animator().alphaValue = ver ? 1 : 0 }
     }
   }
-  // avisos da página (tela.js): sair do cinema, tela cheia, mostrar/esconder controles
+  // 页面发来的通知（tela.js）：退出影院、全屏、显示/隐藏控制条
   func recebeu(_ corpo: Any, de origem: WKWebView?) {
     guard origem == nil || origem === web else { return }
     guard let d = corpo as? [String: Any], let acao = d["acao"] as? String else { return }
@@ -542,7 +558,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     }
   }
 
-  // ---------- tema claro / escuro ----------
+  // ---------- 浅色 / 深色主题 ----------
   @objc func alternarTema() {
     let novo = !claro
     UserDefaults.standard.set(novo, forKey: "temaClaro")
@@ -561,15 +577,15 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       v.appearance = aparenciaDaPagina(v)
     }
   }
-  // Cada página tem o tema preso: a do Music sempre escura, as do YouTube no tema escolhido.
-  // Sem isso, as páginas herdavam o escuro da janela quando a aba Música ficava à vista, e alguns textos
-  // do YouTube (nome do canal, botão "Inscrito") ficavam com a cor clara do tema escuro no tema claro.
+  // 每页的主题是钉死的：Music 永远深色，YouTube 页跟随所选主题。
+  // 否则音乐标签在前台时，其它页面会跟着窗口变深，视频页里一些文字
+  // （频道名、「已订阅」按钮）在浅色主题下会拿到深色主题的浅色字。
   func aparenciaDaPagina(_ v: WKWebView) -> NSAppearance? {
     NSAppearance(named: (paginaDaMusica(v) || !claro) ? .darkAqua : .aqua)
   }
   func atualizarIconeTema() {
-    // mostra o que o clique vai fazer: lua no claro (vai pro escuro), sol no escuro (vai pro claro)
-    botaoTema?.image = NSImage(systemSymbolName: claro ? "moon.fill" : "sun.max.fill", accessibilityDescription: "Tema")
+    // 图标预示点击结果：浅色下是月亮（转深色），深色下是太阳（转浅色）
+    botaoTema?.image = NSImage(systemSymbolName: claro ? "moon.fill" : "sun.max.fill", accessibilityDescription: "主题")
   }
 
   func atualizarSetas() {
@@ -584,7 +600,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     secoes.selectedSegment = abasVisiveis.firstIndex(where: { $0.caminho == abaAtual }) ?? -1
   }
 
-  // ---------- ações ----------
+  // ---------- 动作 ----------
   @objc func clicouNavegar(_ s: NSSegmentedControl) { s.selectedSegment == 0 ? voltar() : avancar() }
   @objc func voltar() { web.goBack() }
   @objc func avancar() { web.goForward() }
@@ -594,13 +610,13 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     guard abas.indices.contains(s.selectedSegment) else { return }
     navegarAba(abas[s.selectedSegment].caminho)
   }
-  // menu Visualizar: o número segue a lista completa (⌘1 Inscrições, ⌘2 Assistir mais tarde...)
+  // 显示菜单：编号跟随完整列表（⌘1 订阅、⌘2 稍后观看…），不随隐藏变化
   @objc func irParaSecao(_ m: NSMenuItem) {
     guard SECOES.indices.contains(m.tag) else { return }
     navegarAba(SECOES[m.tag].caminho)
   }
-  // cada aba tem a própria página: trocar de aba só mostra a página dela (já carregada, se pré-carregada).
-  // Clicar na aba em que já está volta pra página inicial dela, por dentro do site (telaNavegar no tela.js).
+  // 每个标签有自己的页面：切标签只是把它显示出来（预加载过就已经加载好了）。
+  // 点当前标签则回到该标签的首页，走站内路由（tela.js 里的 telaNavegar）。
   func navegarAba(_ caminho: String) {
     if cinema { sairCinema() }
     if caminho == abaAtual { voltarAoInicioDaAba(web, caminho); return }
@@ -626,7 +642,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     }
   }
 
-  // ---------- abas na barra: Inscrições sempre; as outras dá pra esconder (fica salvo) ----------
+  // ---------- 工具栏标签：订阅常驻，其它可以隐藏（写入 UserDefaults） ----------
   var abasOcultas: [String] { UserDefaults.standard.stringArray(forKey: "abasOcultas") ?? [] }
   var abasVisiveis: [Secao] { SECOES.filter { $0.caminho == "/feed/subscriptions" || !abasOcultas.contains($0.caminho) } }
   func montarAbas() {
@@ -657,13 +673,13 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       i.image = NSImage(systemSymbolName: s.simbolo, accessibilityDescription: nil)
       let fixa = s.caminho == "/feed/subscriptions"
       i.state = fixa || !abasOcultas.contains(s.caminho) ? .on : .off
-      if fixa { i.action = nil; i.toolTip = "Inscrições fica sempre na barra" }
+      if fixa { i.action = nil; i.toolTip = "订阅固定在工具栏上" }
       return i
     }
   }
-  // o menu Visualizar > Abas na Barra é montado na hora de abrir, pra mostrar o estado atual
+  // 显示 >「工具栏标签页」菜单每次打开时重建，以显示当前状态
   func menuDeAbas() -> NSMenu {
-    let m = NSMenu(title: "Abas na Barra")
+    let m = NSMenu(title: "工具栏标签页")
     m.identifier = NSUserInterfaceItemIdentifier("abas")
     m.delegate = self
     return m
@@ -673,9 +689,13 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
   }
   @objc func buscou(_ campo: NSSearchField) {
     let t = campo.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !t.isEmpty, let q = t.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else { return }
-    let termo = q.replacingOccurrences(of: "&", with: "%26").replacingOccurrences(of: "+", with: "%2B")
-    abrir(abaAtual == ABA_MUSICA ? ABA_MUSICA + "search?q=" + termo : SITE + "/results?search_query=" + termo)
+    guard !t.isEmpty else { return }
+    // 用 URLComponents 拼查询串：手写百分号编码漏掉 = # & + 这些字符，搜索词一带上就串味
+    let naMusica = abaAtual == ABA_MUSICA
+    guard var c = URLComponents(string: naMusica ? ABA_MUSICA + "search" : SITE + "/results") else { return }
+    c.queryItems = [URLQueryItem(name: naMusica ? "q" : "search_query", value: t)]
+    guard let u = c.url else { return }
+    abrir(u.absoluteString)
     window?.makeFirstResponder(web)
   }
   @objc func focarBusca() {
@@ -688,15 +708,15 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
   @objc func configuracoes() { abrir(SITE + "/account") }
   @objc func sairDaConta() { abrir(SITE + "/logout") }
 
-  // ---------- altura da barra pro CSS ----------
+  // ---------- 把工具栏高度告诉 CSS ----------
   var ultimoAviso = ""
-  // forcar: página nova (não tem o estilo ainda). Sem forçar, só manda se o valor mudou:
-  // redimensionar a janela chama isso a cada pixel e cada chamada atravessa pro processo da página
+  // forcar：新页面还没有这份样式。不强制时只在值变化时下发：
+  // 拖窗口会逐像素触发，而每次调用都要跨进程到页面里
   func avisarAlturaDaBarra(forcar: Bool = false, em so: WKWebView? = nil) {
     guard let w = window else { return }
     let altura = max(0, w.frame.height - w.contentLayoutRect.height) / max(0.3, web.pageZoom)
-    // colunas da grade pela largura: cartão de pelo menos 380 px, 40 px de vão, 56 px de margem de cada lado,
-    // de 1 a 6 colunas. Com zoom, a conta é em px da página.
+    // 按宽度算列数：卡片至少 380 px，间距 40 px，左右各留 56 px
+    // 1 到 6 列。带缩放时按页面内 px 计算。
     let largura = web.bounds.width / max(0.3, web.pageZoom)
     let colunas = min(6, max(1, Int((largura - 112 + 40) / (380 + 40))))
     let aviso = "\(Int(altura.rounded()))/\(colunas)"
@@ -711,8 +731,22 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
   func windowDidResize(_ n: Notification) { avisarAlturaDaBarra(); posicionarAlca() }
   func windowDidEnterFullScreen(_ n: Notification) { avisarAlturaDaBarra(); posicionarAlca() }
   func windowDidExitFullScreen(_ n: Notification) { avisarAlturaDaBarra(); posicionarAlca() }
+  // 每 10 分钟把停在自己首页的后台标签页刷新一次
+  func ligarRelogio() {
+    relogioAtualizar?.invalidate()
+    relogioAtualizar = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in self?.atualizarAbasPorTras() }
+  }
+  // 关窗停表之后，窗口再出现要重新上表，否则后台标签页再也不刷新
+  func windowDidBecomeKey(_ n: Notification) { if relogioAtualizar == nil { ligarRelogio() } }
+  // 关窗不等于退出（applicationShouldTerminateAfterLastWindowClosed = false）：
+  // 这里停掉定时器并暂停播放，不然窗口没了声音还在响、后台还在刷新
+  func windowWillClose(_ n: Notification) {
+    relogioAtualizar?.invalidate(); relogioAtualizar = nil
+    relogio?.invalidate(); relogio = nil
+    for v in paginas.values { pausarVideos(v) }
+  }
 
-  // ---------- navegação ----------
+  // ---------- 导航 ----------
   func webView(_ w: WKWebView, didCommit n: WKNavigation!) { avisarAlturaDaBarra(forcar: true, em: w) }
   func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
     avisarAlturaDaBarra(forcar: true, em: w)
@@ -720,7 +754,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       marcarSecao()
       for t in [1.5, 5.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.atualizarFotoConta() } }
     }
-    // Inscrições terminou: começa a carregar as outras abas por trás
+    // 订阅页加载完：开始在后台加载其它标签
     if !comecouPre && w === paginas[ABA_INICIAL] { comecouPre = true; comecarPreCarregamento() }
     else if w === carregandoPre { proximaPre() }
   }
@@ -728,13 +762,13 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
   func webView(_ w: WKWebView, decidePolicyFor acao: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
     guard let u = acao.request.url, acao.targetFrame?.isMainFrame ?? true else { decisionHandler(.allow); return }
     if u.scheme == "about" || u.scheme == "blob" || u.scheme == "data" { decisionHandler(.allow); return }
-    // link de fora que passa pelo /redirect do YouTube: abre o destino direto no navegador
+    // 经 YouTube /redirect 跳出去的外部链接：直接在系统浏览器打开目标
     if hostDeDentro(u.host), u.path == "/redirect",
        let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "q" })?.value,
        let fora = URL(string: q) {
       abrirForaDoApp(fora); decisionHandler(.cancel); return
     }
-    // Shorts abre como vídeo normal
+    // Shorts 按普通视频打开
     if hostDeDentro(u.host), u.path.hasPrefix("/shorts/") {
       let id = u.path.dropFirst("/shorts/".count).split(separator: "/").first.map(String.init) ?? ""
       decisionHandler(.cancel)
@@ -747,7 +781,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
     decisionHandler(.allow)
   }
 
-  // janelas novas (target=_blank): YouTube e Google ficam aqui, o resto vai pro navegador
+  // 新窗口（target=_blank）：YouTube / Google 留在 App 内，其余交给浏览器
   func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for acao: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
     if let u = acao.request.url {
       if hostDeDentro(u.host) { w.load(URLRequest(url: u)) } else { abrirForaDoApp(u) }
@@ -757,9 +791,9 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
 
   func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
 
-  // ---------- modo de teste: só liga com YT_DEPURAR=<pasta> no ambiente ----------
-  // <pasta>/comando.js é rodado na página e a resposta vai pra resultado.txt;
-  // <pasta>/foto (arquivo vazio) vira foto.png da página; <pasta>/ir.txt abre o endereço dentro.
+  // ---------- 测试模式：只有设置了环境变量 YT_DEPURAR=<目录> 才启用 ----------
+  // <目录>/comando.js 会在页面里执行，结果写到 resultado.txt；
+  // 空文件 <目录>/foto 会生成页面截图 foto.png；<目录>/ir.txt 里的地址会在页面内打开。
   var relogio: Timer?
   func ligarDepuracao() {
     guard let p = ProcessInfo.processInfo.environment["YT_DEPURAR"] else { return }
@@ -771,7 +805,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
       if let s = try? String(contentsOf: ir, encoding: .utf8) {
         try? fm.removeItem(at: ir); self.abrir(s.trimmingCharacters(in: .whitespacesAndNewlines))
       }
-      // aba.txt: troca de aba como um clique na barra; estado: lista as páginas abertas em estado.txt
+      // aba.txt：切标签，等同点击工具栏；estado：把各页状态导出到 estado.txt
       let aba = pasta.appendingPathComponent("aba.txt")
       if let c = try? String(contentsOf: aba, encoding: .utf8) {
         try? fm.removeItem(at: aba); self.navegarAba(c.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -816,6 +850,7 @@ final class Delegado: NSObject, NSApplicationDelegate {
     NSApp.activate(ignoringOtherApps: true)
   }
   func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
+  func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
   func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool {
     if !hasVisibleWindows { janela.showWindow(nil) }
     return true
@@ -834,48 +869,48 @@ final class Delegado: NSObject, NSApplicationDelegate {
       return i
     }
     menu("Brisa", [
-      item("Sobre o Brisa", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
+      item("关于 Brisa", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
       .separator(),
-      item("Ocultar Brisa", #selector(NSApplication.hide(_:)), "h"),
-      item("Ocultar Outros", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+      item("隐藏 Brisa", #selector(NSApplication.hide(_:)), "h"),
+      item("隐藏其他", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
       .separator(),
-      item("Encerrar Brisa", #selector(NSApplication.terminate(_:)), "q"),
+      item("退出 Brisa", #selector(NSApplication.terminate(_:)), "q"),
     ])
-    menu("Editar", [
-      item("Desfazer", Selector(("undo:")), "z"),
-      item("Refazer", Selector(("redo:")), "z", [.command, .shift]),
+    menu("编辑", [
+      item("撤销", Selector(("undo:")), "z"),
+      item("重做", Selector(("redo:")), "z", [.command, .shift]),
       .separator(),
-      item("Recortar", #selector(NSText.cut(_:)), "x"),
-      item("Copiar", #selector(NSText.copy(_:)), "c"),
-      item("Colar", #selector(NSText.paste(_:)), "v"),
-      item("Selecionar Tudo", #selector(NSText.selectAll(_:)), "a"),
+      item("剪切", #selector(NSText.cut(_:)), "x"),
+      item("拷贝", #selector(NSText.copy(_:)), "c"),
+      item("粘贴", #selector(NSText.paste(_:)), "v"),
+      item("全选", #selector(NSText.selectAll(_:)), "a"),
       .separator(),
-      item("Buscar no YouTube", #selector(Janela.focarBusca), "f"),
-      item("Buscar no YouTube ", #selector(Janela.focarBusca), "l"),
+      item("在 YouTube 中搜索", #selector(Janela.focarBusca), "f"),
+      { let i = item("在 YouTube 中搜索", #selector(Janela.focarBusca), "l"); i.isHidden = true; i.allowsKeyEquivalentWhenHidden = true; return i }(),
     ])
     var ver: [NSMenuItem] = SECOES.enumerated().map { i, s in
       item(s.nome, #selector(Janela.irParaSecao(_:)), "\(i + 1)", tag: i)
     }
-    let abas = NSMenuItem(title: "Abas na Barra", action: nil, keyEquivalent: "")
+    let abas = NSMenuItem(title: "工具栏标签页", action: nil, keyEquivalent: "")
     abas.submenu = janela.menuDeAbas()
     ver += [abas]
-    ver += [.separator(), item("Modo Cinema", #selector(Janela.alternarCinema), "c", [.command, .shift]),
-            item("Aumentar", #selector(Janela.aumentarZoom), "+"),
-            { let i = item("Aumentar ", #selector(Janela.aumentarZoom), "="); i.isHidden = true; i.allowsKeyEquivalentWhenHidden = true; return i }(),
-            item("Diminuir", #selector(Janela.diminuirZoom), "-"),
-            item("Tamanho Real", #selector(Janela.zoomNormal), "0"),
+    ver += [.separator(), item("影院模式", #selector(Janela.alternarCinema), "c", [.command, .shift]),
+            item("放大", #selector(Janela.aumentarZoom), "+"),
+            { let i = item("放大 ", #selector(Janela.aumentarZoom), "="); i.isHidden = true; i.allowsKeyEquivalentWhenHidden = true; return i }(),
+            item("缩小", #selector(Janela.diminuirZoom), "-"),
+            item("实际大小", #selector(Janela.zoomNormal), "0"),
             .separator(),
-            item("Recarregar", #selector(Janela.recarregar), "r"),
+            item("重新载入", #selector(Janela.recarregar), "r"),
             .separator(),
-            item("Tela Cheia", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])]
-    menu("Visualizar", ver)
-    menu("Navegar", [
-      item("Voltar", #selector(Janela.voltar), "["),
-      item("Avançar", #selector(Janela.avancar), "]"),
+            item("全屏", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])]
+    menu("显示", ver)
+    menu("导航", [
+      item("后退", #selector(Janela.voltar), "["),
+      item("前进", #selector(Janela.avancar), "]"),
     ])
-    let janelaMenu = NSMenu(title: "Janela")
-    janelaMenu.addItem(item("Minimizar", #selector(NSWindow.performMiniaturize(_:)), "m"))
-    janelaMenu.addItem(item("Zoom", #selector(NSWindow.performZoom(_:))))
+    let janelaMenu = NSMenu(title: "窗口")
+    janelaMenu.addItem(item("最小化", #selector(NSWindow.performMiniaturize(_:)), "m"))
+    janelaMenu.addItem(item("缩放", #selector(NSWindow.performZoom(_:))))
     let raizJanela = NSMenuItem(); raizJanela.submenu = janelaMenu; barra.addItem(raizJanela)
     NSApp.windowsMenu = janelaMenu
     NSApp.mainMenu = barra

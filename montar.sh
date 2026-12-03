@@ -1,9 +1,9 @@
 #!/bin/zsh
-# Monta o Brisa.app (Intel e Apple Silicon num app só, macOS 13 ou mais novo).
-#   ./montar.sh             monta, instala em /Applications e abre
-#   ./montar.sh --sem-abrir monta e instala, sem abrir
-#   ./montar.sh --pacote    monta e gera dist/Brisa-<versão>.zip, sem instalar
-# Precisa das ferramentas de linha de comando do Xcode (xcode-select --install).
+# 编译 Brisa.app（Intel 与 Apple Silicon 合一的通用包，要求 macOS 13 及以上）。
+#   ./montar.sh             编译、安装到 /Applications 并打开
+#   ./montar.sh --sem-abrir 编译并安装，但不打开
+#   ./montar.sh --pacote    编译并生成 dist/Brisa-<版本>.zip，不安装
+# 需要 Xcode 命令行工具（xcode-select --install）。
 set -e
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 NOME="Brisa"
@@ -11,13 +11,13 @@ VERSAO=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$AQUI/In
 OBRA="$(mktemp -d)"
 APPB="$OBRA/$NOME.app"
 RES="$APPB/Contents/Resources"
-mkdir -p "$APPB/Contents/MacOS" "$RES/pt-BR.lproj"
+mkdir -p "$APPB/Contents/MacOS" "$RES/zh-Hans.lproj"
 cp -R "$AQUI/fonte" "$AQUI/web" "$AQUI/icone.svg" "$AQUI/Info.plist" "$OBRA/"
 cp "$OBRA/web/estilo.css" "$OBRA/web/tela.js" "$RES/"
 cp "$OBRA/Info.plist" "$APPB/Contents/Info.plist"
-touch "$RES/pt-BR.lproj/InfoPlist.strings"
+touch "$RES/zh-Hans.lproj/InfoPlist.strings"
 
-# ícone
+# 图标
 SET="$OBRA/icone.iconset"; mkdir -p "$SET"
 sips -s format png "$OBRA/icone.svg" --out "$OBRA/icone-1024.png" >/dev/null
 for t in 16 32 128 256 512; do
@@ -26,7 +26,7 @@ for t in 16 32 128 256 512; do
 done
 iconutil -c icns "$SET" -o "$RES/icone.icns"
 
-# compila pros dois processadores e junta num arquivo só
+# 分别编译两个架构，再用 lipo 合成一个文件
 for arq in arm64 x86_64; do
   swiftc -O -swift-version 5 -target $arq-apple-macos13.0 \
     -framework AppKit -framework WebKit \
@@ -40,7 +40,7 @@ if [[ "$1" == "--pacote" ]]; then
   rm -f "$AQUI/dist/$NOME-$VERSAO.zip"
   ditto -c -k --norsrc --noextattr --keepParent "$APPB" "$AQUI/dist/$NOME-$VERSAO.zip"
   rm -rf "$OBRA"
-  echo "Pacote: $AQUI/dist/$NOME-$VERSAO.zip"
+  echo "安装包：$AQUI/dist/$NOME-$VERSAO.zip"
   exit 0
 fi
 
@@ -50,4 +50,4 @@ ditto "$APPB" "/Applications/$NOME.app"
 rm -rf "$OBRA"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/$NOME.app"
 [[ "$1" == "--sem-abrir" ]] || open "/Applications/$NOME.app"
-echo "Instalado: /Applications/$NOME.app"
+echo "已安装：/Applications/$NOME.app"
