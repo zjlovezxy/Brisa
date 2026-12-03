@@ -1,11 +1,11 @@
-# o que o montar.sh gera
+# montar.sh 生成的产物
 dist/
 *.app
 
-# do macOS
+# macOS 产生
 .DS_Store
 
-# nunca subir chaves, senhas ou credenciais (proteção contra envio por engano)
+# 绝不提交密钥、口令或凭据（防止误传）
 .env
 .env.*
 *.pem
