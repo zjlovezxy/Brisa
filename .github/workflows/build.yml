@@ -16,8 +16,8 @@ concurrency:
 
 jobs:
   macos:
-    name: 编译通用包（arm64 + x86_64）
-    runs-on: macos-latest
+    name: 编译 arm64 包（Apple Silicon）
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - name: 取出源码
@@ -47,7 +47,7 @@ jobs:
           cd dist
           unzip -q "Brisa-"*.zip
           test -x "Brisa.app/Contents/MacOS/Brisa"
-          lipo -info "Brisa.app/Contents/MacOS/Brisa"
+          lipo -info "Brisa.app/Contents/MacOS/Brisa" | grep -q 'arm64'
           test -s "Brisa.app/Contents/Resources/icone.icns"
           test -s "Brisa.app/Contents/Resources/estilo.css"
           test -s "Brisa.app/Contents/Resources/tela.js"
@@ -59,7 +59,7 @@ jobs:
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
-          name: Brisa-macos-universal
+          name: Brisa-macos-arm64
           path: dist/*.zip
           if-no-files-found: error
 

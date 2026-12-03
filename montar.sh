@@ -1,5 +1,5 @@
 #!/bin/zsh
-# 编译 Brisa.app（Intel 与 Apple Silicon 合一的通用包，要求 macOS 13 及以上）。
+# 编译 Brisa.app（Apple Silicon / arm64，要求 macOS 13 及以上）。
 #   ./montar.sh             编译、安装到 /Applications 并打开
 #   ./montar.sh --sem-abrir 编译并安装，但不打开
 #   ./montar.sh --pacote    编译并生成 dist/Brisa-<版本>.zip，不安装
@@ -26,13 +26,10 @@ for t in 16 32 128 256 512; do
 done
 iconutil -c icns "$SET" -o "$RES/icone.icns"
 
-# 分别编译两个架构，再用 lipo 合成一个文件
-for arq in arm64 x86_64; do
-  swiftc -O -swift-version 5 -target $arq-apple-macos13.0 \
-    -framework AppKit -framework WebKit \
-    "$OBRA"/fonte/*.swift -o "$OBRA/$NOME-$arq"
-done
-lipo -create "$OBRA/$NOME-arm64" "$OBRA/$NOME-x86_64" -output "$APPB/Contents/MacOS/$NOME"
+# 只编译 arm64（Apple Silicon）
+swiftc -O -swift-version 5 -target arm64-apple-macos13.0 \
+  -framework AppKit -framework WebKit \
+  "$OBRA"/fonte/*.swift -o "$APPB/Contents/MacOS/$NOME"
 codesign --force --deep --sign - -i app.brisa.mac "$APPB" >/dev/null 2>&1
 
 if [[ "$1" == "--pacote" ]]; then
