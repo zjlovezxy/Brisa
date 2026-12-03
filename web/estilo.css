@@ -226,7 +226,7 @@ ytd-watch-flexy[theater] #secondary {
 
 /* 推荐列表上方的「接下来播放」，纯靠样式实现 */
 ytd-watch-flexy #secondary-inner::before {
-  content: "A seguir";
+  content: "接下来播放";
   display: block;
   font-family: var(--tela-fonte-titulo);
   font-size: 22px; font-weight: 700; letter-spacing: -.015em;

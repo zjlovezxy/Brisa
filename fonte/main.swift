@@ -289,6 +289,7 @@ final class Janela: NSWindowController, NSMenuDelegate, NSToolbarDelegate, WKNav
   // 观察者还攥着 WKWebView 不放，页面虽然离开视图树，进程里的内容也不会释放。
   func descartar(_ caminho: String) {
     guard let v = paginas[caminho], v !== web else { return }
+    if carregandoPre === v { carregandoPre = nil }
     olhos.removeValue(forKey: ObjectIdentifier(v))?.forEach { $0.invalidate() }
     v.navigationDelegate = nil
     v.uiDelegate = nil
